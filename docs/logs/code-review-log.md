@@ -1,6 +1,6 @@
 # Code Review Log
 
-<!-- baseline --> **Next review diffs from:** `6c2e947cce83e038f34ec697d10eec8c2b2ca9b7` (`main`, recorded 2026-11-09)
+<!-- baseline --> **Next review diffs from:** `7c04ca6c76057ad94f5e9cf2da854d1bae0dcaa7` (`main`, recorded 2026-12-08)
 
 A running record of code-review events: branch/pre-PR reviews, review worklists, and
 remediation programmes. Newest entry first. The baseline marker line above is the
@@ -27,6 +27,44 @@ merge-base fallback). Side-branch pre-PR reviews are logged as entries marked
 "frontier unchanged (side branch)" and never move the line.
 
 ## Entries
+
+### 2026-12-08: `6c2e947..7c04ca6` (#56 to #62)
+
+| | SHA | Date | Subject |
+| --- | --- | --- | --- |
+| Base | `6c2e947cce83e038f34ec697d10eec8c2b2ca9b7` | 2026-11-09 | chore: bump ctutils to 0.4.8 and rustix to 1.1.6 (#55) |
+| Tip | `7c04ca6c76057ad94f5e9cf2da854d1bae0dcaa7` | 2026-11-11 | docs: open the VPS's unprivileged ports for the controls |
+
+- **Scope:** 8 commits (`git rev-list --count 6c2e947..7c04ca6`) and 38
+  files, +9798/−58 (`git diff --shortstat 6c2e947 7c04ca6`): the
+  fifteenth reviews' fixes and logs, decision 0012 (S-007), the
+  libp2p-or-iroh spike's plan, notes and rule 12 answer, its programs,
+  harness and summary, and its setup. Of them, 3 files, +137/−29, under
+  `crates/`, 20 files, +8760, under `spike/` (5860 of them its
+  `Cargo.lock`), and none under `.github/` (the same command with
+  `-- crates`, `-- spike` and `-- .github`). Base equals the previous
+  entry's Tip. Only the committed range is covered.
+- **Method:** the `code-review` skill over the range, at high effort; a
+  fresh agent then tried to refute each claim, from the code, decision
+  0011 and the spike's plan, with the two advice mutations run, the
+  estimate computed at three segment sizes, a 253 MiB reservation
+  measured, and 30 made-up control records. Of the review's 7 claims, 5
+  hold and 2 hold in part; all 7 are tracked.
+- **Findings:** 7 in a new worklist, none a bug in what is released:
+  W-072 (low), `seal_stream` reserves the manifest from the caller's
+  length, though its comments said not; W-073 (low), no test checked
+  `open`'s and `heal`'s advice; W-074 (low), `seal`'s advice could be
+  wrong under a lowered budget; W-075 (cleanup), a test relied on an
+  exact capacity; W-076 (cleanup), the spike's `Timings` doc; W-077
+  (low), `summary.py` could pass a control of more than 20 attempts on
+  18; W-078 (low), B carries on after 60 seconds without A's exit.
+- **Outcome:** no blocker. W-072 to W-077 are fixed in the PR after
+  #62, which logs this review; W-078 would change what a run does,
+  so it waits until the spike's runs, parked on 2026-12-08, are finished.
+  Worklist:
+  [`plans/todo/code-review-w-series-9.md`](../../plans/todo/code-review-w-series-9.md).
+- **Carried-over items:** none open; the W-series part 8 worklist was
+  closed in `e90272e`.
 
 ### 2026-11-09: `05bbd95..6c2e947` (#52 to #55)
 

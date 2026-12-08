@@ -517,9 +517,11 @@ fn writer_and_sink_errors_surface_as_io_errors() {
     assert!(matches!(err, Error::Io(_)), "{err:?}");
 }
 
-/// A huge declared length fails on the first short read; nothing is
-/// allocated from the declared size. With 64-byte segments its manifest would
-/// be 6 GiB, so it is refused before anything is read (review W-006).
+/// A huge declared length fails on the first short read, not by aborting.
+/// Only its manifest is reserved from the declared size, about 12 MiB here,
+/// as `MAX_MANIFEST_LEN` bounds it (review W-072). With 64-byte segments its
+/// manifest would be 6 GiB, so it is refused before anything is read (review
+/// W-006).
 #[test]
 fn huge_declared_length_is_an_error_not_an_abort() {
     let params = Params {

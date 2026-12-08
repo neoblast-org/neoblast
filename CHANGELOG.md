@@ -14,7 +14,10 @@ the frozen v1 byte format).
   whether stdin is a terminal or empty (review W-060).
 - When `seal` refuses a file over `--max-memory`, it advises a smaller `--n`
   or `--segment-size`, as a higher `--max-memory` makes a file that every
-  reader and healer refuses by default (review W-068).
+  reader and healer refuses by default (review W-068). The advice names
+  both ways to change `--segment-size`, as a smaller one grows the
+  manifest, and says readers need at least the same budget, which the
+  default may already give (review W-074).
 
 ### Security
 

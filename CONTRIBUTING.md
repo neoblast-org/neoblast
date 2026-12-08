@@ -28,12 +28,13 @@ cargo deny check
 
 Pull requests are never merged with GitHub's button (decision 0012). Once CI
 has passed and GitHub shows every new commit as verified, a maintainer pushes
-the project's own commits to `main` as a fast-forward. A change from outside
-the project is re-made as a project commit first; the pull request keeps the
-record of who proposed it, and your signed-off commits there are its DCO
-record; your name does not appear in `main`'s history. The `hygiene` check
-fails on a pull request from outside by design, as only the project's identity
-may author or sign off a commit on `main`.
+the project's own commits to `main` as a fast-forward of the very commit that
+was checked, so nothing pushed to the branch afterwards lands with it. A
+change from outside the project is re-made as a project commit first; the
+pull request keeps the record of who proposed it, and your signed-off commits
+there are its DCO record; your name does not appear in `main`'s history. The
+`hygiene` check fails on a pull request from outside by design, as only the
+project's identity may author or sign off a commit on `main`.
 
 ## Changing the byte format
 

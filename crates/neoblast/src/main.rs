@@ -246,9 +246,9 @@ fn link_or_input(
 /// manifest would be too large for `open` and `heal` to read back (review
 /// W-001). Too many segments, or too many shards, whether for the manifest or
 /// for the header, gets the same hint (review W-009). A file over the memory
-/// budget, which readers would refuse too, is refused by [`within_budget`],
-/// with [`SHRINK_THE_FILE`] as its advice (decision 0011, reviews W-068 and
-/// W-070).
+/// budget, which readers at that budget would refuse too, is refused by
+/// [`within_budget`], with [`SHRINK_THE_FILE`] as its advice (decision 0011,
+/// reviews W-068, W-070 and W-074).
 fn check_params(
     len: u64,
     params: Params,
@@ -303,8 +303,13 @@ const RAISE_THE_BUDGET: &str = "raise --max-memory to allow it";
 
 /// What `seal` advises instead: a file over the default budget is one that
 /// every reader and healer refuses by default (decision 0011, review W-068).
-const SHRINK_THE_FILE: &str = "use a smaller --n or --segment-size; a higher --max-memory \
-     seals it, but every reader and healer would need one too";
+/// A smaller segment size shrinks the shards but grows the manifest, so the
+/// advice names both directions, and it does not claim that readers need a
+/// higher budget: under a lowered `--max-memory` the default may be enough
+/// (review W-074).
+const SHRINK_THE_FILE: &str = "use a smaller --n, or change --segment-size: a smaller one \
+     if the shards are large, a larger one if the manifest is; every reader and healer \
+     needs a --max-memory of at least what this file needs, and the default is 1024";
 
 /// Refuses a file whose estimated working memory, rounded up to MiB, is over
 /// `max_memory` MiB, ending the message with `advice` (review S-037,
@@ -475,6 +480,9 @@ mod tests {
     /// refused, with a message naming the option.
     #[test]
     fn the_budget_is_in_mib_and_inclusive() {
+        // The advice names the default; it cannot follow the constant by
+        // itself (review W-074).
+        assert!(SHRINK_THE_FILE.ends_with(&format!("the default is {DEFAULT_MAX_MEMORY_MIB}")));
         let header = Params::default().header(16 * MIB).unwrap();
         let mib = working_memory(&header).unwrap().div_ceil(MIB);
         assert!(within_budget(&header, mib, RAISE_THE_BUDGET).is_ok());

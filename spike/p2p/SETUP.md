@@ -44,7 +44,10 @@ console:
 
    The last row makes the VPS the public peer the controls assume (plan,
    rule 4): with it closed, a direct dial to B on the VPS is refused.
-   Only the relays and the spike listen on those ports.
+   Only the controls need it: once both have passed (section 4), remove
+   it here and in 1.2, and add it again, with 1.2's rules 7 and 8, only
+   to run a control again (S-041). Only the relays and the spike should listen on those ports;
+   1.2 checks it.
 
 3. **Make an ssh key just for this VPS,** on the home 1 computer. It has
    no passphrase, as `run.sh` uses ssh without prompting:
@@ -82,6 +85,25 @@ sudo netfilter-persistent save
 On an image that uses `ufw` instead, `sudo ufw allow` each port or range.
 Ports below 1024 other than 22, 80 and 443 stay closed; on some images
 `rpcbind` listens on 111.
+
+Check what listens on the open range, now and once the relays run (1.5):
+
+```sh
+sudo ss -tulpn | grep -v -e '127\.0\.0\.' -e '\[::1\]'
+```
+
+Only `sshd`, `rpcbind` (if present), the image's own DHCP and time
+services, `iroh-relay` and `spike-libp2p` should appear. Find out what
+anything else is before going on, and stop or firewall it if nothing
+needs it (S-041). When the controls have passed, remove the two range
+rules, if you added them above, by what they say, not by number (on a
+`ufw` image, `sudo ufw delete allow` each range instead):
+
+```sh
+sudo iptables -D INPUT -p tcp -m state --state NEW --dport 1024:65535 -j ACCEPT
+sudo iptables -D INPUT -p udp --dport 1024:65535 -j ACCEPT
+sudo netfilter-persistent save
+```
 
 ### 1.3 Tools and build
 
@@ -328,7 +350,10 @@ in `spike/p2p/logs/` can hold addresses and are never committed.
 
 - **Stop both relays between evenings:** `tmux attach -t iroh`, Ctrl-c,
   and the same for `libp2p`. Anyone who finds them can use them while they
-  run. Start them again as in 1.5; the libp2p key keeps its address.
+  run: so that no attempt is cut short, the libp2p relay has no byte cap
+  and `iroh-relay` no rate limit, and the traffic is billed to the VPS's
+  account. Set a spending or bandwidth alert on that account (S-040).
+  Start them again as in 1.5; the libp2p key keeps its address.
 - **Afterwards:** delete the VM, then its network, and the DNS record.
   Delete `~/.ssh/p2p-spike-vps*` and the `spike-vps` block in
   `~/.ssh/config` on each computer.
