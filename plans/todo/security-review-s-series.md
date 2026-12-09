@@ -16,7 +16,9 @@ and S-026, both low. The eighth (2026-10-27, `118f710..f2380e7`, #28, #30 and
 eleventh (2026-11-02, `8c34bca..805a5ed`, #37 to #41) added S-035 and
 S-036, both low. The twelfth (2026-11-03, `805a5ed..0572592`, #42 to
 #45) added S-037, low. The fifteenth (2026-11-09, `05bbd95..6c2e947`, #52
-to #55) added S-038 and S-039, both low.
+to #55) added S-038 and S-039, both low. The sixteenth (2026-12-08,
+`6c2e947..7c04ca6`, #56 to #62) added S-040 to
+S-043, all low.
 
 IDs are unique across all worklists and continue from the highest S-number used,
 including one that so far appears only in a review log (`SECURITY.md`, "Our own
@@ -1056,3 +1058,109 @@ that fixed it.
 - **Status:** fixed in the PR after #55: `seal_segments` reserves
   `manifest_len` exactly, and `seal_sizes_the_manifest_once` checks that
   the manifest's capacity is its length; it fails without the reserve.
+  The Fix above is not quite right: the header follows the caller's
+  `payload_len`, so the reservation, at most `MAX_MANIFEST_LEN`, is sized
+  from it. The comments are corrected, and the test no longer needs an
+  exact capacity, in the PR after #62 (W-072, W-075).
+
+### S-040 · Low · The spike's relays carry unlimited traffic for anyone while they run
+
+- **Where:** `spike/p2p/libp2p/src/lib.rs`, `relay_config`
+  (`max_circuit_bytes: u64::MAX`, 600-second circuits) and
+  `spike/p2p/iroh-relay.toml` (no `[limits]`, access for everyone), run
+  as `spike/p2p/SETUP.md` 1.5 says (`05a2ade`).
+- **Problem:** anyone who finds the VPS, by scanning or from the relay's
+  hostname in certificate-transparency logs, can push bulk traffic
+  through either relay. libp2p-relay 0.22.0 still allows 16 circuits at
+  once; iroh-relay 1.4.1 has no limit, and its per-client rate limit can
+  be got round with more connections.
+- **Impact:** the maintainer pays for the traffic and receives any abuse
+  notices for it. Neither relay is an open proxy to other hosts. Someone
+  holding all 16 libp2p circuits would make B's dial fail and be counted
+  against libp2p, not as a harness error. No adversary in the threat
+  model gains anything. The docs already said anyone can use the relays
+  and to stop them between evenings, but not that the byte cap was
+  removed.
+- **Fix:** say so, and set a spending or bandwidth alert on the VPS's
+  account. A finite `max_circuit_bytes`, such as 16 MiB, is far above an
+  attempt's traffic, but it rebuilds a relay part-way through the runs; an
+  `iroh-relay` rate limit could shift the timings measured. Neither is
+  made during the runs.
+- **Verified:** by the reviewer, and by a fresh agent from the libraries'
+  source.
+- **Release:** not blocking; the spike is not released.
+- **Status:** fixed in the docs in the PR after #62 (README and
+  SETUP section 6). The caps wait until the runs are finished, with W-078.
+
+### S-041 · Low · The spike's setup opens every unprivileged port on the VPS and never checks what listens
+
+- **Where:** `spike/p2p/SETUP.md` 1.1 (cloud firewall) and 1.2
+  (`iptables`, saved), TCP and UDP 1024–65535 from anywhere (`05a2ade`,
+  `7c04ca6`).
+- **Problem:** the doc said only the relays and the spike listen there,
+  with no step that checks it, and the range stayed open for the VM's
+  life. Anything else listening on a high port, now or later, was open to
+  the internet. Only the controls need the range, for B's random port.
+- **Impact:** exposure of whatever else listens, on a VM used only for
+  the spike. No adversary in the threat model gains anything.
+- **Fix:** a step in 1.2 that lists what listens; the range is removed
+  once both controls pass and added again only to run one again. The
+  remaining decisive runs have B on the laptop, so nothing measured
+  changes. The README's port table now lists the range.
+- **Verified:** by the reviewer, and by a fresh agent, by reading. What
+  actually listens on the VPS was not checked.
+- **Release:** not blocking; the spike is not released.
+- **Status:** fixed in the docs in the PR after #62.
+
+### S-042 · Low · A compromised VPS could point the libp2p B at another relay and peer
+
+- **Where:** `spike/p2p/run.sh`, B's dial: the address read from the
+  mailbox goes to `spike-libp2p dial --to` with only a check that it is
+  not empty, and `dial` takes its relay from that address, not from
+  `LIBP2P_RELAY` (`05a2ade`). On A, the `seq` read from the mailbox is
+  not checked. `iroh-relay` runs under `sudo` (SETUP 1.5), and the libp2p
+  relay as the user that owns the mailbox.
+- **Problem:** whoever controls the VPS (through a relay bug, say, as
+  both relays face the internet) can send B to their own relay and peer,
+  which then learns B's LAN addresses through identify, and can make
+  attempts read `direct` falsely.
+- **Impact:** no shell command runs on the home computers: the address
+  and `seq` reach programs only as quoted arguments, A's requests are
+  matched against fixed cases, and a log path cannot leave `logs/`.
+  Whoever controls the VPS already sees every peer's public address.
+  What it adds is LAN addresses and false records, an attack on the
+  measurement's integrity.
+- **Fix:** B refuses an address that does not begin with
+  `$LIBP2P_RELAY/p2p-circuit/p2p/`, recorded as a `mailbox` error; A
+  refuses a `seq` outside `[A-Za-z0-9._-]`; `iroh-relay` runs with
+  `cap_net_bind_service` instead of `sudo`, and both relays run as a user
+  without `sudo`. The checks change `run.sh` part-way through the runs:
+  one that refused a genuine address would turn every libp2p attempt into
+  a harness error.
+- **Verified:** by the reviewer, and by a fresh agent, by reading.
+- **Release:** not blocking; the spike is not released.
+- **Status:** open. Waits until the runs are finished, with W-078.
+
+### S-043 · Low · Decision 0012's merge pushed whatever the branch held at fetch time
+
+- **Where:** `decisions/0012-merge-by-fast-forward.md` and
+  `CONTRIBUTING.md` (`e30806d`): `git fetch origin <branch>`, then
+  `git push origin FETCH_HEAD:main` through the admin bypass, which skips
+  `protect-main`'s required checks.
+- **Problem:** a project-signed commit pushed to the branch after CI was
+  seen green would land without tests, clippy or `deny`, S-023's class.
+  The decision kept the rule in prose; the commands that checked it
+  (`plans/completed/v0.0.2.md`) were not carried over.
+- **Impact:** only someone holding the project's signing key and write
+  access can push such a commit, and `hygiene-required` still checks it.
+  It is an accident to prevent, not an attack.
+- **Fix:** the decision's commands, joined by `&&` so that any failed
+  check stops them, fetch `main` and the branch, name the fetched commit,
+  wait for the checks, compare the pull request's head with it
+  afterwards, count the commits GitHub reports as verified against the
+  commits to land, and push that commit. Checked with `bash -n` and
+  `zsh -n`, and the verification count with a stand-in `gh` that reports
+  one commit unverified or fails: both stop before the push.
+- **Verified:** by the reviewer, and by a fresh agent, by reading.
+- **Release:** not blocking.
+- **Status:** fixed in the PR after #62.

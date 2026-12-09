@@ -28,12 +28,26 @@ signed, UTC commits, pushed by the maintainer. The merge button is never
 used.**
 
 - A pull request is merged only once CI has passed and GitHub shows every
-  new commit as verified, with:
+  new commit as verified, and what is pushed is the commit that was
+  checked (S-043):
 
   ```sh
-  git fetch origin <branch>
-  git push origin FETCH_HEAD:main
+  git fetch origin main && git fetch origin <branch> &&
+  sha=$(git rev-parse FETCH_HEAD) &&
+  gh pr checks <n> -R neoblast-org/neoblast --watch --fail-fast &&
+  test "$(gh pr view <n> -R neoblast-org/neoblast --json headRefOid --jq .headRefOid)" = "$sha" &&
+  count=$(git rev-list --count origin/main.."$sha") && test "$count" -gt 0 &&
+  verified=$(for c in $(git rev-list origin/main.."$sha"); do
+    gh api repos/neoblast-org/neoblast/commits/"$c" --jq .commit.verification.verified
+  done | grep -cx true) && test "$verified" = "$count" &&
+  git push origin "$sha":main
   ```
+
+  Every step is joined by `&&`, so the push runs only if each check
+  passed: CI finished green, the pull request's head is still the commit
+  fetched, so one pushed to the branch while the checks ran stops the
+  merge, and GitHub reports every new commit as verified (a commit it
+  could not report counts as not verified).
 
   GitHub then marks the pull request merged, as its commits are on `main`.
 - A branch that is behind `main` is rebased by the maintainer, signed

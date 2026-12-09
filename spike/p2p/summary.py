@@ -214,7 +214,12 @@ def report(d):
     for lib, n in d.harness_errors.items():
         lines.append(f"{lib:7} harness errors rerun: {n}")
     for (pair, run, lib), (connected, total) in sorted(d.controls.items()):
-        ok = "passes" if total >= CONTROL_ATTEMPTS and connected >= CONTROL_PASS else "does not pass"
+        # Rule 5 reads 18 of 20: a run of any other length is not judged
+        # by it, so 18 of 30 does not pass (review W-077).
+        if total != CONTROL_ATTEMPTS:
+            ok = f"does not pass: not {CONTROL_ATTEMPTS} attempts"
+        else:
+            ok = "passes" if connected >= CONTROL_PASS else "does not pass"
         lines.append(f"control {pair} run {run} {lib}: {connected}/{total} connected, {ok} (rule 5)")
     for (pair, lib), (direct, total) in sorted(d.ipv6.items()):
         lines.append(f"IPv6 {pair} {lib}: {direct}/{total} direct (does not count; rule 6)")

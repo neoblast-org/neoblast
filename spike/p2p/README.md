@@ -88,6 +88,7 @@ The VPS needs a public IPv4 address, a domain name pointing at it for
 | TCP 443 | `iroh-relay`: relaying, over HTTPS |
 | UDP 7842 | `iroh-relay`: QUIC address discovery |
 | TCP and UDP 4001 | the libp2p relay, TCP and QUIC |
+| TCP and UDP 1024–65535 | B on the VPS in the two controls only; closed once they pass (SETUP.md, 1.1) |
 
 Only one relay can have TCP 443, so the libp2p relay uses 4001 (plan, step 2
 notes, item 5). Then, on the VPS:
@@ -104,8 +105,9 @@ target/release/spike-libp2p relay --port 4001 --external-ip <VPS IPv4> \
 
 The libp2p relay prints its QUIC and TCP addresses; the QUIC one goes in
 `relays.env`. Its key is kept, so the address stays the same between
-evenings. Both relays serve anyone who finds them while they run, so stop
-them between evenings.
+evenings. Both relays serve anyone who finds them while they run, with no
+byte cap or rate limit so that no attempt is cut short, so stop them between
+evenings and set a spending alert on the VPS's account (S-040).
 
 ## Running the pairs
 

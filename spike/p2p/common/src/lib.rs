@@ -16,8 +16,10 @@ pub struct Timings {
     pub echo_every: Duration,
     /// An echo not back within this long is lost.
     pub echo_timeout: Duration,
-    /// Readings, after the first echo came back: at 10 and 60 seconds
-    /// (criterion 4) and rule 3's at 30, in that order.
+    /// Readings, after the first echo came back, in this order: at 10
+    /// seconds (criterion 4), rule 3's at 30, and at 60 (criterion 4). The
+    /// code relies on the order: the second is rule 3's, and the last sets
+    /// the deadline (review W-076).
     pub readings: [Duration; 3],
     /// A reading at `r` is met by a direct echo that comes back between
     /// `r` and `r + window`. It is the echo timeout, so an echo sent at the
@@ -39,8 +41,9 @@ impl Timings {
         window: Duration::from_secs(5),
     };
 
-    /// Shorter, for the tests on one machine. The same shape: readings
-    /// well apart, and an echo every quarter of the window.
+    /// Shorter, for the tests on one machine: readings well apart, and an
+    /// echo every eighth of the window, more often than the rule's fifth
+    /// (review W-076).
     pub const TEST: Timings = Timings {
         connect: Duration::from_secs(15),
         echo_every: Duration::from_millis(250),

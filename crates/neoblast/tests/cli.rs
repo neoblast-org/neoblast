@@ -569,7 +569,10 @@ fn s037_seal_open_and_heal_keep_to_the_memory_budget() {
     assert!(!refused.status.success());
     // It advises a smaller file, not only a higher budget (review W-068).
     let err = String::from_utf8_lossy(&refused.stderr);
-    assert!(err.contains("use a smaller --n or --segment-size"), "{err}");
+    assert!(
+        err.contains("use a smaller --n, or change --segment-size"),
+        "{err}"
+    );
     assert!(!dir.join("seal-refused").exists());
     let sealed = seal(&dir.join("seal-ok"), &mib.to_string());
     assert!(
@@ -613,11 +616,11 @@ fn s037_seal_open_and_heal_keep_to_the_memory_budget() {
     };
     let mib = needed_mib(&open(&dir.join("probe.bin"), "1"));
     let files = sorted_names(&dir);
-    assert!(
-        !open(&dir.join("refused.bin"), &(mib - 1).to_string())
-            .status
-            .success()
-    );
+    let refused = open(&dir.join("refused.bin"), &(mib - 1).to_string());
+    assert!(!refused.status.success());
+    // open and heal advise a higher budget, not a smaller file (review W-073).
+    let err = String::from_utf8_lossy(&refused.stderr);
+    assert!(err.contains("raise --max-memory to allow it"), "{err}");
     // A refused open leaves no file behind, not even a partial one.
     assert_eq!(sorted_names(&dir), files);
     let opened = open(&dir.join("ok.bin"), &mib.to_string());
@@ -632,7 +635,10 @@ fn s037_seal_open_and_heal_keep_to_the_memory_budget() {
     fs::remove_file(&lost).unwrap();
     let heal = |mib: &str| neoblast(&["heal", &link, "--from", store_arg, "--max-memory", mib]);
     let mib = needed_mib(&heal("1"));
-    assert!(!heal(&(mib - 1).to_string()).status.success());
+    let refused = heal(&(mib - 1).to_string());
+    assert!(!refused.status.success());
+    let err = String::from_utf8_lossy(&refused.stderr);
+    assert!(err.contains("raise --max-memory to allow it"), "{err}");
     assert!(!lost.exists());
     let healed = heal(&mib.to_string());
     assert!(

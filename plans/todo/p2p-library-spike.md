@@ -5,6 +5,8 @@ maintainer, with Claude doing the code and docs. Step 1 done 2026-11-10
 (#58): the maintainer approved the rule, readings (a) and (b) included.
 Step 2's notes 2026-11-10, below. Step 3's code is in `spike/p2p/`
 (#60). The maintainer's answers to step 3's questions 2026-11-11, below.
+Step 4 parked 2026-12-08, part-way through the runs, until the VPS is
+available again; see the note of that date below.
 
 ## Why now
 
@@ -486,3 +488,36 @@ Given before any run, so no rate could bear on them.
   reason.
 
 Decision 0013 refers to this note for rule 12.
+
+### 2026-12-08: step 4 parked
+
+The VPS is not available for a while, so step 4 stops where it is and
+resumes when it is back. Nothing above changes: the rule, readings (a)
+and (b) and the rule 12 answers stand as approved.
+
+- **Where the runs stand.** A's logs on the reference Mac show run 1
+  (home 1–VPS) and run 3 (home 1–CGNAT) complete on A's side. Run 2
+  (CGNAT–VPS) ran A on the laptop, so this Mac cannot show it. Run 4
+  (home 1–home 2) and the IPv6 runs have not started. The records are
+  written by B, on the VPS and the laptop, and none is in the
+  repository yet. Claude has not read any record or summary.
+- **Kept as it is until the runs finish.** What the programs, `run.sh`
+  and the relays do stays the same before runs 4 and 5, so every run
+  measures the same thing. Comments, and `summary.py`, which reads the
+  records after the runs, may still change. A review fix that would
+  change what a run does is recorded here and waits (W-078, in
+  `plans/todo/code-review-w-series-9.md`); if one cannot wait, the runs
+  already made are run again with it, and the reason is written here,
+  with its date, before any of them is seen.
+- **When the VPS is back.** Check both relays still run as SETUP.md
+  set them up, then carry on with the next run in SETUP.md's order; B
+  resumes from its last record. A VPS other than this one would change
+  the relays' host part-way: that needs a dated note here and both
+  controls run again before any decisive run, and it is the
+  maintainer's choice. A control run again needs the VPS's 1024–65535
+  range open again, if it was closed after the controls passed (S-041).
+- **Meanwhile.** Phase 2 work that does not depend on the library goes
+  ahead: channel records (item 4, `plans/todo/channel-records.md`),
+  placement data (item 9, `plans/todo/placement-data.md`) and the
+  shard-transfer messages (`plans/todo/shard-transfer.md`, part of
+  Phase 2 but not an open item).

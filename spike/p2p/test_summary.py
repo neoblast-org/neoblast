@@ -128,6 +128,21 @@ class Counting(unittest.TestCase):
         self.assertIn("control cgnat-vps run 1 iroh: 17/20 connected, does not pass", text)
         self.assertIn("control home1-vps run 1 iroh: 20/20 connected, passes", text)
 
+    def test_a_control_with_two_failures_passes(self):
+        recs = pair("cgnat-vps", "iroh", 0, failed=2, total=20)
+        text = summary.report(summary.decide(recs))
+        self.assertIn("control cgnat-vps run 1 iroh: 18/20 connected, passes", text)
+
+    def test_a_control_of_30_attempts_does_not_pass_on_18(self):
+        recs = pair("cgnat-vps", "iroh", 0, failed=12, total=30)
+        text = summary.report(summary.decide(recs))
+        self.assertIn("control cgnat-vps run 1 iroh: 18/30 connected, does not pass: not 20 attempts", text)
+
+    def test_a_control_of_19_attempts_does_not_pass(self):
+        recs = pair("cgnat-vps", "iroh", 19, total=19)
+        text = summary.report(summary.decide(recs))
+        self.assertIn("control cgnat-vps run 1 iroh: 19/19 connected, does not pass: not 20 attempts", text)
+
 
 class MaintainersRules(unittest.TestCase):
     def test_no_complete_decisive_pair_leaves_item_6_open(self):

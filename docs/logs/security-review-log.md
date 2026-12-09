@@ -1,6 +1,6 @@
 # Security Review Log
 
-<!-- baseline --> **Next review diffs from:** `6c2e947cce83e038f34ec697d10eec8c2b2ca9b7` (`main`, recorded 2026-11-09)
+<!-- baseline --> **Next review diffs from:** `7c04ca6c76057ad94f5e9cf2da854d1bae0dcaa7` (`main`, recorded 2026-12-08)
 
 A running record of branch security reviews. Each entry records the exact commit range
 reviewed; the baseline marker line above is the machine-owned frontier the next
@@ -21,6 +21,76 @@ marker line; a frontier-moving entry's Base must equal the previous one's Tip un
 the entry explains why not.
 
 ## Entries
+
+### 2026-12-08 · `6c2e947..7c04ca6` (#56 to #62)
+
+| | Commit | Date | Subject |
+| --- | --- | --- | --- |
+| Base | `6c2e947cce83e038f34ec697d10eec8c2b2ca9b7` | 2026-11-09T18:00:20Z | chore: bump ctutils to 0.4.8 and rustix to 1.1.6 (#55) |
+| Tip | `7c04ca6c76057ad94f5e9cf2da854d1bae0dcaa7` | 2026-11-11T21:43:56Z | docs: open the VPS's unprivileged ports for the controls |
+
+- **Scope:** 8 commits (`git rev-list --count 6c2e947..7c04ca6`) and 38
+  files, +9798/−58 (`git diff --shortstat 6c2e947 7c04ca6`): the
+  fifteenth reviews' fixes and logs, decision 0012 (S-007), the
+  libp2p-or-iroh spike's plan, notes and rule 12 answer, its programs,
+  harness and summary, and its setup. Of them, 3 files, +137/−29, under
+  `crates/`, 20 files, +8760, under `spike/` (5860 of them its
+  `Cargo.lock`), and none under `.github/` (the same command with
+  `-- crates`, `-- spike` and `-- .github`). Base equals the previous
+  entry's Tip. Only the committed range is covered.
+- **Method:** a fresh agent reviewed the range diff and the tip: S-039's
+  fix and the CLI's budget, decision 0012 against S-007 and S-023, and
+  for the spike what anyone reaching the relays, the open ports or the
+  mailbox can do to the home computers and the VPS, what the records and
+  committed files can leak, and its supply chain. A second fresh agent
+  tried to refute each finding, from the files and from libp2p-relay
+  0.22.0's and iroh-relay 1.4.1's source.
+- **Findings:** 4, all low, none blocking; none gives an adversary in the
+  threat model anything. S-040: the spike's relays carry unlimited
+  traffic for anyone while they run. S-041: the setup opens TCP and UDP
+  1024–65535 on the VPS and never checks what listens. S-042: a
+  compromised VPS could point the libp2p B at another relay and peer, and
+  learn its LAN addresses; no command runs on the home computers. S-043:
+  decision 0012's merge pushed whatever the branch held at fetch time,
+  not the commit CI passed.
+- **Informational:** the libp2p relay's protocol string and the relay's
+  certificate tie the VPS's address to the project for whoever probes
+  it; the plan already accepts that the hostname is public. Decision 0012
+  closes S-007 by rule, not by a setting; one more guard to look at is a
+  required approval in `protect-main`, which a sole maintainer cannot
+  give, so the button would need the bypass too.
+- **Checked, no finding:**
+  - S-039's fix reserves the manifest once, held to `MAX_MANIFEST_LEN`;
+    the comment that it is not sized from the caller's length is wrong,
+    which W-072 corrects. `open` and `heal` still estimate only from a
+    manifest verified against the link.
+  - `run.sh`: A matches requests against fixed cases, values reach
+    programs only as quoted arguments, Python runs with `-I` and takes
+    its values through argv, `box_put` sends content on stdin, and a log
+    path cannot leave `logs/`.
+  - The programs: iroh's echo reads at most 64 bytes, A lives about 2.5
+    minutes, the libp2p relay's key is created 0600 outside the
+    repository, and TLS checks stay on outside tests.
+  - Records hold no times, addresses, identities or hostnames;
+    `.gitignore` covers the logs, `relays.env` and the build.
+  - The spike is outside the workspace and `publish = false`, its lock
+    file uses only crates.io, libp2p and iroh are pinned exactly, and the
+    root `Cargo.lock` is unchanged.
+  - The 8 commits are the project's, in UTC, signed off once and signed
+    with the project's key.
+  - Privacy: no names, addresses, paths or session links in the range's
+    text or commit messages; the addresses in the docs are documentation
+    or loopback addresses.
+- **Outcome:** no blocker. S-040 and S-041 are fixed in the spike's docs
+  and S-043 in decision 0012, in the PR after #62, which logs this
+  review. S-040's caps and S-042's checks would change the spike part-way
+  through its runs, parked on 2026-12-08, so they wait until the runs are
+  finished, with W-078.
+- **Carried-over items:** S-007 fixed by decision 0012 (`e30806d`), as
+  its status says; S-008 open until the GitHub-side copies are removed;
+  S-027 handled privately and open, not re-checked here, as its details
+  are kept out of the repository; S-038 won't fix, unchanged; S-039 fixed
+  in `e90272e`, its Fix text corrected by W-072.
 
 ### 2026-11-09 · `05bbd95..6c2e947` (#52 to #55)
 

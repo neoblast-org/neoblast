@@ -53,6 +53,13 @@ pub trait ShardSink {
 /// fewer than `payload_len` bytes, and refuses parameters whose manifest a
 /// store could not read back ([`Params::header`]) before handing `sink` any
 /// shard.
+///
+/// Before reading any input it reserves the manifest's whole encoding, which
+/// `payload_len` and `params` size: at most [`MAX_MANIFEST_LEN`] bytes, 256
+/// MiB (review W-072). A caller passing a length it has not checked should
+/// bound it first, as the CLI's memory budget does (decision 0011).
+///
+/// [`MAX_MANIFEST_LEN`]: crate::store::MAX_MANIFEST_LEN
 pub fn seal_stream(
     input: impl Read,
     payload_len: u64,
@@ -99,11 +106,12 @@ fn seal_segments(
     let k = usize::from(header.k());
     let n = usize::from(header.n());
     let mut remaining = payload_len;
-    // The manifest's encoding, sized once from the header, which
-    // `Params::header` has held to `MAX_MANIFEST_LEN`, not from a caller's
-    // length. Grown by doubling instead, it held its old and new buffers at
-    // once each time it grew, which the CLI's estimate does not count (review
-    // S-039).
+    // The manifest's encoding, sized once from the header before any input
+    // is read. The header follows the caller's `payload_len`, and
+    // `Params::header` holds the manifest to `MAX_MANIFEST_LEN` (reviews
+    // S-039 and W-072). Grown by doubling instead, it held its old and new
+    // buffers at once each time it grew, which the CLI's estimate does not
+    // count.
     let mut manifest = Vec::new();
     manifest.reserve_exact(
         crate::store::manifest_len(header)
@@ -541,6 +549,14 @@ mod tests {
         let len = usize::try_from(crate::store::manifest_len(&header).unwrap()).unwrap();
         assert!(header.segment_count() > 100);
         assert_eq!(manifest.len(), len);
-        assert_eq!(manifest.capacity(), len);
+        // `reserve_exact` promises at least `len`, not exactly it (review
+        // W-075). Grown by doubling, the buffer ends at least one segment's
+        // hashes past `len`.
+        let segment = 32 * usize::from(header.n());
+        assert!(
+            (len..len + segment).contains(&manifest.capacity()),
+            "capacity {} for a manifest of {len}",
+            manifest.capacity()
+        );
     }
 }
